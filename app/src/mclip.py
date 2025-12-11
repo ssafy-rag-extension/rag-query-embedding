@@ -42,11 +42,13 @@ class Mclip(BaseQueryEmbeddingStrategy):
             runpod_address = await RunpodService.get_address_by_name(self.runpod_name)
             
             # Runpod API 호출하여 이미지 임베딩 수행
-            embedding = await EmbeddingClient.get_image_embedding(
-                runpod_address=runpod_address,
-                query=query,
-                model_name=self.model_name
-            )
+            # embedding = await EmbeddingClient.get_image_embedding(
+            #     runpod_address=runpod_address,
+            #     query=query,
+            #     model_name=self.model_name
+            # )
+
+            embedding = []
             
             dt = time.time() - t0
             logger.info(f"[Mclip] Image embedding completed. Dimension: {len(embedding)}, elapsed={dt:.2f}s")
@@ -62,4 +64,6 @@ class Mclip(BaseQueryEmbeddingStrategy):
         except Exception as e:
             logger.error(f"[Mclip] Error during image embedding: {str(e)}")
             raise
+        
+        raise NotImplementedError("Image embedding is currently disabled.")
 
