@@ -138,3 +138,61 @@ class EmbeddingClient:
             logger.error(f"[EmbeddingClient] Error getting image embedding: {str(e)}")
             raise
 
+    @staticmethod
+    async def get_gms_embedding(
+        query: str,
+        model_name: str = "text-embedding-3-large",
+        timeout: float = 60.0
+    ) -> List[float]:
+        """
+        SSAFY GMS Embedding API calling
+        
+        Args:
+            query: embedding query
+            model_name: model name (default: "text-embedding-3-small")
+            timeout: timeout (seconds)
+            
+        Returns:
+            embedding vector (List[float])
+        """
+        import os
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY environment variable is not set")
+            
+        try:
+            url = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/embeddings"
+            payload = {
+                "input": query,
+                "model": model_name
+            }
+            
+            logger.info(f"[EmbeddingClient] Requesting GMS embedding for model: {model_name}")
+            
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                response = await client.post(
+                    url,
+                    json=payload,
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json"
+                    }
+                )
+                response.raise_for_status()
+                data = response.json()
+                
+                # OpenAI/GMS Response format: data[0].embedding
+                embedding = data.get("data", [])[0].get("embedding", [])
+                
+                if not embedding:
+                    raise ValueError("Embedding not found in GMS response")
+                
+                logger.info(f"[EmbeddingClient] GMS embedding retrieved, dimension: {len(embedding)}")
+                return embedding
+                
+        except httpx.HTTPStatusError as e:
+            logger.error(f"[EmbeddingClient] Failed to get GMS embedding: HTTP {e.response.status_code}, {e.response.text}")
+            raise
+        except Exception as e:
+            logger.error(f"[EmbeddingClient] Error getting GMS embedding: {str(e)}")
+            raise

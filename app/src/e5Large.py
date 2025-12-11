@@ -8,39 +8,33 @@ from app.services.embedding_client import EmbeddingClient
 
 class E5Large(BaseQueryEmbeddingStrategy):
     """
-    E5 multilingual large 모델을 사용하여 쿼리를 임베딩으로 변환
-    - DB에서 직접 "EMBEDDING" 이름의 Runpod 주소 조회
-    - rag-embedding-model-runpod API를 호출하여 쿼리 임베딩 수행
+    E5 multilingual large 모델을 대체하여 SSAFY GMS (OpenAI) 사용
+    - GMS API를 호출하여 쿼리 임베딩 수행
     """
     
     def __init__(self, parameters: Dict[Any, Any] = None):
         super().__init__(parameters)
         
-        # 파라미터에서 설정값 가져오기
-        self.runpod_name = self.parameters.get("runpod_name", "EMBEDDING")
-        self.model_name = self.parameters.get("model_name", "intfloat/multilingual-e5-large")
+        # OpenAI 모델 설정 (기본값: text-embedding-3-large)
+        self.model_name = self.parameters.get("model_name", "text-embedding-3-large")
         
-        logger.info(f"[E5Large] Initialized with runpod_name={self.runpod_name}, model={self.model_name}")
+        logger.info(f"[E5Large] Initialized with GMS model={self.model_name}")
     
     async def embed(self, query: str) -> Dict[Any, Any]:
         """
         쿼리를 임베딩으로 변환 (비동기 메서드)
-        Runpod API를 통해 임베딩 수행
+        SSAFY GMS API를 통해 임베딩 수행
         """
         if not query or not query.strip():
             raise ValueError("Query cannot be empty")
         
         query = query.strip()
-        logger.info(f"[E5Large] Embedding query: {query[:50]}...")
+        logger.info(f"[E5Large] Embedding query: {query[:50]}... with GMS")
         t0 = time.time()
         
         try:
-            # Runpod 주소 조회
-            runpod_address = await RunpodService.get_address_by_name(self.runpod_name)
-            
-            # Runpod API 호출하여 임베딩 수행
-            embedding = await EmbeddingClient.get_query_embedding(
-                runpod_address=runpod_address,
+            # GMS API 호출하여 임베딩 수행
+            embedding = await EmbeddingClient.get_gms_embedding(
                 query=query,
                 model_name=self.model_name
             )
